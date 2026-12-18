@@ -44,6 +44,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Lowercase image name
+        run: echo "IMAGE_LC=${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
       - uses: docker/setup-buildx-action@v3
 
       - name: Build image (local, for scanning)
@@ -51,12 +54,12 @@ jobs:
         with:
           context: .
           load: true
-          tags: ${{ env.IMAGE_NAME }}:scan
+          tags: ${{ env.IMAGE_LC }}:scan
 
       - name: Trivy vulnerability scan
         uses: aquasecurity/trivy-action@0.35.0
         with:
-          image-ref: ${{ env.IMAGE_NAME }}:scan
+          image-ref: ${{ env.IMAGE_LC }}:scan
           severity: CRITICAL,HIGH
           exit-code: "1"
           ignore-unfixed: true
@@ -76,8 +79,8 @@ jobs:
           context: .
           push: true
           tags: |
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+            ${{ env.REGISTRY }}/${{ env.IMAGE_LC }}:${{ github.sha }}
+            ${{ env.REGISTRY }}/${{ env.IMAGE_LC }}:latest
 
       # GitOps step: bump the image tag in the Helm values; ArgoCD picks up the commit.
       - name: Update Helm image tag
